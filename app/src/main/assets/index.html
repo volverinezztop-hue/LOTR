@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Твердыня Света</title>
+<title>Твердыня Света 3D</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0f17; font-family: 'Segoe UI', Roboto, sans-serif; color: #e2e8f0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #141923; font-family: 'Segoe UI', Roboto, sans-serif; color: #e2e8f0; }
 canvas { display: block; width: 100%; height: 100%; }
-#start-menu { position: fixed; inset: 0; background: radial-gradient(circle at 50% 25%, #1c2333 0%, #090c12 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; z-index: 50; }
+#start-menu { position: fixed; inset: 0; background: radial-gradient(circle at 50% 25%, #1e2636 0%, #090c12 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; z-index: 50; }
 .badge { background: rgba(217, 119, 6, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24; padding: 6px 14px; border-radius: 20px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 14px; }
 h1 { font-size: 32px; font-weight: 800; color: #f8fafc; text-align: center; text-shadow: 0 4px 20px rgba(245, 158, 11, 0.35); margin-bottom: 10px; }
 .subtitle { font-size: 14px; color: #94a3b8; text-align: center; max-width: 320px; line-height: 1.5; margin-bottom: 24px; }
@@ -52,9 +52,10 @@ select#map-select { width: 100%; background: #161d2b; border: 1px solid #2d3748;
 #end-sub { font-size: 15px; color: #cbd5e1; margin-bottom: 22px; }
 #end-btn { padding: 14px 28px; border-radius: 12px; border: none; background: #d97706; color: #fff; font-size: 16px; font-weight: 700; }
 </style>
+<script src="three.min.js"></script>
 </head>
 <body>
-<canvas id="game"></canvas>
+<canvas id="game-canvas"></canvas>
 <div id="start-menu">
   <button id="btn-sound-menu">🔊</button>
   <div class="badge">🔥 Хроники Средиземья</div>
@@ -108,23 +109,23 @@ select#map-select { width: 100%; background: #161d2b; border: 1px solid #2d3748;
   <button id="end-btn">Продолжить</button>
 </div>
 <script>
-  const MAPS = [
-  { name: "1. Осгилиат", ground: "#353c42", road: "#202429", edge: "#16191d", note: 110.0 },
-  { name: "2. Брод Бруинена", ground: "#2c3d34", road: "#3b352b", edge: "#1d2922", note: 123.47 },
-  { name: "3. Врата Мории", ground: "#272b36", road: "#181b22", edge: "#111318", note: 98.0 },
-  { name: "4. Амон Хен", ground: "#314030", road: "#383026", edge: "#1c261b", note: 130.81 },
-  { name: "5. Хельмова Падь", ground: "#333a44", road: "#222730", edge: "#171b22", note: 116.54 },
-  { name: "6. Изенгард", ground: "#2b2a28", road: "#191817", edge: "#121110", note: 103.83 },
-  { name: "7. Пеленнорские поля", ground: "#423e2f", road: "#302a20", edge: "#242118", note: 146.83 },
-  { name: "8. Минас Моргул", ground: "#22302d", road: "#161f1e", edge: "#101816", note: 92.5 },
-  { name: "9. Чёрные Врата", ground: "#2c2322", road: "#1a1413", edge: "#120d0c", note: 87.31 },
-  { name: "10. Роковая Гора", ground: "#36211d", road: "#1e1210", edge: "#160c0a", note: 82.41 }
+const MAPS = [
+  { name: "1. Осгилиат", ground: 0x3b4248, path: 0x22262b, fog: 0x262d36, note: 110.0 },
+  { name: "2. Брод Бруинена", ground: 0x2f4338, path: 0x3d382e, fog: 0x223029, note: 123.47 },
+  { name: "3. Врата Мории", ground: 0x2a2e38, path: 0x1b1e24, fog: 0x1c2029, note: 98.0 },
+  { name: "4. Амон Хен", ground: 0x334232, path: 0x3a3228, fog: 0x243025, note: 130.81 },
+  { name: "5. Хельмова Падь", ground: 0x363d47, path: 0x252a33, fog: 0x242a33, note: 116.54 },
+  { name: "6. Изенгард", ground: 0x2c2b29, path: 0x1a1918, fog: 0x1f1e1c, note: 103.83 },
+  { name: "7. Пеленнорские поля", ground: 0x464232, path: 0x332d22, fog: 0x302d22, note: 146.83 },
+  { name: "8. Минас Моргул", ground: 0x243330, path: 0x182120, fog: 0x182623, note: 92.5 },
+  { name: "9. Чёрные Врата", ground: 0x2e2524, path: 0x1c1615, fog: 0x211918, note: 87.31 },
+  { name: "10. Роковая Гора", ground: 0x36221e, path: 0x1f1311, fog: 0x2b1713, note: 82.41 }
 ];
 const TOWERS = {
-  sniper: { name: "Башня Гондора", desc: "Мощный одиночный выстрел", cost: 70, range: 145, dmg: 60, cd: 1.4, color: "#cbd5e1", top: "#f8fafc", proj: "#fef08a", splash: 0, slow: 0 },
-  rapid:  { name: "Шпиль Эльфов", desc: "Быстрая очередь стрел", cost: 65, range: 118, dmg: 17, cd: 0.34, color: "#475569", top: "#60a5fa", proj: "#93c5fd", splash: 0, slow: 0 },
-  siege:  { name: "Требушет", desc: "Урон по площади издалека", cost: 100, range: 175, dmg: 48, cd: 2.15, color: "#78350f", top: "#d97706", proj: "#f97316", splash: 54, slow: 0 },
-  frost:  { name: "Обелиск Магов", desc: "Замедляет врагов холодом", cost: 80, range: 115, dmg: 13, cd: 0.88, color: "#1e3a5f", top: "#22d3ee", proj: "#67e8f9", splash: 36, slow: 0.5 }
+  sniper: { name: "Башня Гондора", desc: "Мощный одиночный выстрел", cost: 70, range: 6.4, dmg: 60, cd: 1.4, color: 0xcbd5e1, projColor: 0xfef08a, splash: 0, slow: 0 },
+  rapid:  { name: "Шпиль Эльфов", desc: "Быстрая очередь стрел", cost: 65, range: 5.2, dmg: 17, cd: 0.34, color: 0x60a5fa, projColor: 0x93c5fd, splash: 0, slow: 0 },
+  siege:  { name: "Требушет", desc: "Урон по площади издалека", cost: 100, range: 7.6, dmg: 48, cd: 2.15, color: 0xd97706, projColor: 0xf97316, splash: 2.2, slow: 0 },
+  frost:  { name: "Обелиск Магов", desc: "Замедляет врагов холодом", cost: 80, range: 5.0, dmg: 13, cd: 0.88, color: 0x22d3ee, projColor: 0x67e8f9, splash: 1.4, slow: 0.5 }
 };
 let audioCtx = null, masterGain = null, isMuted = false, musicTimer = null, musicMode = "menu", musicStep = 0;
 function initAudio() {
@@ -168,56 +169,140 @@ function startMusic(mode) {
     if (!audioCtx || isMuted || audioCtx.state !== "running") return;
     const base = MAPS[currentMapIdx].note;
     if (musicMode === "menu") {
-      const seq = [1, 1.2, 1.5, 1.33, 1, 0.89, 1];
+      const seq = new Array(1.0, 1.2, 1.5, 1.33, 1.0, 0.89, 1.0);
       playTone(base * seq[musicStep % seq.length], 1.4, "sine", 0.09);
       if (musicStep % 2 === 0) playTone(base * 0.5, 1.8, "triangle", 0.07);
     } else {
-      const seq = [1, 1, 1.2, 1.5, 1.33, 1.2, 0.89, 1];
+      const seq = new Array(1.0, 1.0, 1.2, 1.5, 1.33, 1.2, 0.89, 1.0);
       playTone(base * seq[musicStep % seq.length], 0.72, "triangle", 0.08);
       if (musicStep % 4 === 0) playTone(base * 0.5, 0.55, "sine", 0.13, 35);
     }
     musicStep++;
   }, 760);
 }
-const canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
-let W = 360, H = 740;
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth; H = window.innerHeight;
-  canvas.width = W * dpr; canvas.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-window.addEventListener("resize", resize); resize();
+const canvas = document.getElementById("game-canvas");
+const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 130);
+camera.position.set(0, 23, 16.5);
+camera.lookAt(0, 0, 1.2);
+const ambLight = new THREE.AmbientLight(0x94a3b8, 0.82);
+scene.add(ambLight);
+const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+dirLight.position.set(10, 22, 12);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+scene.add(dirLight);
+window.addEventListener("resize", function() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
 let currentMapIdx = 0, difficulty = "normal", gameRunning = false, gameSpeed = 1, gold = 240, baseHp = 20, wave = 1, eagleCd = 0;
-let waypoints = [], slots = [], enemies = [], projectiles = [], deadBodies = [], effects = [], decorRocks = [], spawnQueue = [], spawnTimer = 0, selectedSlot = null;
+let mapGroup = new THREE.Group();
+scene.add(mapGroup);
+let waypoints = [], slots = [], enemies = [], projectiles = [], deadBodies = [], effects = [], spawnQueue = [], spawnTimer = 0, selectedSlot = null;
 const mapSelect = document.getElementById("map-select");
 MAPS.forEach(function(m, i) { const opt = document.createElement("option"); opt.value = i; opt.textContent = m.name; mapSelect.appendChild(opt); });
-function project(nx, ny) {
-  const topMargin = 62, botMargin = 78, playH = H - topMargin - botMargin;
-  const y = topMargin + ny * playH, persp = 0.84 + ny * 0.16, x = W * 0.5 + (nx - 0.5) * W * persp;
-  return { x: x, y: y, scale: persp };
-}
 function buildMap(idx) {
-  slots = []; enemies = []; projectiles = []; deadBodies = []; effects = []; decorRocks = [];
-  const shift = ((idx % 3) - 1) * 0.06;
-  waypoints = [
-    { nx: 0.30 + shift, ny: 0.00 }, { nx: 0.30 + shift, ny: 0.16 }, { nx: 0.76, ny: 0.16 }, { nx: 0.76, ny: 0.36 },
-    { nx: 0.24, ny: 0.36 }, { nx: 0.24, ny: 0.56 }, { nx: 0.76, ny: 0.56 }, { nx: 0.76, ny: 0.76 },
-    { nx: 0.46, ny: 0.76 }, { nx: 0.46, ny: 0.94 }
-  ];
-  const slotNorms = [[0.52,0.08],[0.15,0.26],[0.48,0.26],[0.88,0.26],[0.12,0.46],[0.50,0.46],[0.88,0.46],[0.14,0.66],[0.50,0.66],[0.88,0.66],[0.26,0.84],[0.68,0.84]];
-  slotNorms.forEach(function(pair) { slots.push({ nx: pair[0], ny: pair[1], tower: null }); });
-  for (let i = 0; i < 26; i++) {
-    const side = i % 2 === 0 ? (0.02 + (i % 5) * 0.015) : (0.98 - (i % 5) * 0.015);
-    decorRocks.push({ nx: side, ny: (i / 26), size: 12 + (i % 4) * 5 });
+  while (mapGroup.children.length) mapGroup.remove(mapGroup.children[0]);
+  slots = []; enemies = []; projectiles = []; deadBodies = []; effects = [];
+  const cfg = MAPS[idx];
+  scene.background = new THREE.Color(cfg.fog);
+  scene.fog = new THREE.FogExp2(cfg.fog, 0.02);
+  const terrain = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: cfg.ground, roughness: 0.92 }));
+  terrain.rotation.x = -Math.PI / 2; terrain.receiveShadow = true; mapGroup.add(terrain);
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.95 });
+  const rockGeo = new THREE.ConeGeometry(2.2, 4.5, 6);
+  for (let i = 0; i < 44; i++) {
+    const angle = (i / 44) * Math.PI * 2, dist = 13 + (i % 5) * 4.5;
+    const x = Math.cos(angle) * dist, z = Math.sin(angle) * dist * 1.25;
+    if (Math.abs(x) < 7.2 && Math.abs(z) < 13.0) continue;
+    const r = new THREE.Mesh(rockGeo, rockMat);
+    r.position.set(x, 1.8, z); r.scale.set(0.8 + (i % 3) * 0.4, 0.7 + (i % 4) * 0.4, 0.8 + (i % 2) * 0.4); r.rotation.y = i;
+    mapGroup.add(r);
   }
+  const shift = ((idx % 3) - 1) * 0.8;
+  waypoints = [
+    new THREE.Vector3(-2.5 + shift, 0, -12.0), new THREE.Vector3(-2.5 + shift, 0, -7.8),
+    new THREE.Vector3(3.1, 0, -7.8), new THREE.Vector3(3.1, 0, -3.2),
+    new THREE.Vector3(-3.2, 0, -3.2), new THREE.Vector3(-3.2, 0, 1.8),
+    new THREE.Vector3(2.9, 0, 1.8), new THREE.Vector3(2.9, 0, 6.6),
+    new THREE.Vector3(-0.5, 0, 6.6), new THREE.Vector3(-0.5, 0, 11.6)
+  ];
+  const pathMat = new THREE.MeshStandardMaterial({ color: cfg.path, roughness: 0.88 });
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const a = waypoints[i], b = waypoints[i + 1], len = a.distanceTo(b) + 1.4;
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, len), pathMat);
+    seg.position.set((a.x + b.x) / 2, 0.04, (a.z + b.z) / 2); seg.lookAt(b.x, 0.04, b.z); seg.receiveShadow = true;
+    mapGroup.add(seg);
+  }
+  const fort = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.65, 2.5, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 }));
+  fort.position.set(-0.5, 1.25, 12.0); fort.castShadow = true; mapGroup.add(fort);
+  const slotCoords = new Array(
+    new Array(-0.3, -9.8), new Array(-4.4, -5.5), new Array(0.4, -5.5), new Array(5.0, -5.5),
+    new Array(-0.5, -0.8), new Array(4.9, -0.8), new Array(-5.1, -0.8), new Array(-0.4, 4.2),
+    new Array(-4.8, 4.2), new Array(4.8, 4.2), new Array(-2.7, 9.0), new Array(1.9, 9.0)
+  );
+  const padGeo = new THREE.CylinderGeometry(0.78, 0.88, 0.14, 16);
+  slotCoords.forEach(function(pair) {
+    const mesh = new THREE.Mesh(padGeo, new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 }));
+    mesh.position.set(pair[0], 0.07, pair[1]); mesh.receiveShadow = true; mapGroup.add(mesh);
+    slots.push({ x: pair[0], z: pair[1], mesh: mesh, tower: null });
+  });
+}
+function createTowerMesh(typeKey, level) {
+  const cfg = TOWERS[typeKey], g = new THREE.Group(), h = 1.65 + level * 0.38;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.7, h, 8), new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.55 }));
+  base.position.y = h / 2; base.castShadow = true; g.add(base);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.58, 0.34, 8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
+  crown.position.y = h + 0.14; g.add(crown);
+  const weapon = new THREE.Mesh(
+    typeKey === "frost" ? new THREE.OctahedronGeometry(0.38) : new THREE.BoxGeometry(0.3, 0.26, 0.9),
+    new THREE.MeshStandardMaterial({ color: cfg.projColor, emissive: cfg.projColor, emissiveIntensity: 0.35 })
+  );
+  weapon.position.y = h + 0.45; g.add(weapon); g.userData.weapon = weapon;
+  if (level >= 2) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.06, 8, 16), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6, roughness: 0.3 }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = h * 0.65; g.add(ring);
+  }
+  return g;
+}
+function createEnemyMesh(tier) {
+  const g = new THREE.Group();
+  const scales = new Array(0.85, 1.0, 1.38, 1.65);
+  const bodies = new Array(0x4d5e3c, 0x3f2322, 0x52525b, 0x18181b);
+  const heads = new Array(0x657850, 0x5c3432, 0x71717a, 0xd97706);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.72, 10), new THREE.MeshStandardMaterial({ color: bodies[tier], roughness: 0.7 }));
+  torso.position.y = 0.56; torso.castShadow = true; g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), new THREE.MeshStandardMaterial({ color: heads[tier], roughness: 0.6 }));
+  head.position.y = 1.05; g.add(head);
+  if (tier === 3) {
+    const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.35, 6), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+    hornL.position.set(-0.14, 1.28, 0); hornL.rotation.z = 0.3;
+    const hornR = hornL.clone(); hornR.position.x = 0.14; hornR.rotation.z = -0.3;
+    g.add(hornL, hornR);
+  }
+  const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.1), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+  hpBg.position.y = 1.45; hpBg.rotation.x = -0.6;
+  const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.07), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+  hpFill.position.set(0, 1.45, 0.01); hpFill.rotation.x = -0.6;
+  g.add(hpBg, hpFill); g.userData.hpFill = hpFill;
+  g.scale.setScalar(scales[tier]);
+  return g;
 }
 function startWave(w) {
   wave = w; updateHud(); spawnQueue = [];
   const diffMult = difficulty === "easy" ? 0.8 : difficulty === "hard" ? 1.3 : 1.0;
   const waveScale = (1 + (w - 1) * 0.22) * diffMult;
   const baseCount = Math.max(4, Math.round((6 + w * 1.4) * 0.75));
-  const hpTable = new Array(65, 130, 310, 1050), spdTable = [0.095, 0.115, 0.068, 0.055], rewTable = new Array(15, 24, 42, 140);
+  const hpTable = new Array(65, 130, 310, 1050);
+  const spdTable = new Array(1.85, 1.65, 1.15, 1.05);
+  const rewTable = new Array(15, 24, 42, 140);
   for (let i = 0; i < baseCount; i++) {
     let tier = 0;
     if (w >= 2 && i % 3 === 1) tier = 1;
@@ -229,7 +314,7 @@ function startWave(w) {
     const bossHp = Math.round(hpTable[3] * 1.15 * waveScale);
     spawnQueue.push({ tier: 3, hp: bossHp, maxHp: bossHp, speed: spdTable[3], reward: rewTable[3] });
   }
-  spawnTimer = 0.4;
+  spawnTimer = 0.5;
 }
 const popup = document.getElementById("tower-popup"), popupTitle = document.getElementById("popup-title"), popupBody = document.getElementById("popup-body");
 document.getElementById("popup-close").onclick = function() { popup.style.display = "none"; selectedSlot = null; };
@@ -255,7 +340,9 @@ function openSlotMenu(slot) {
 window.buildTower = function(typeKey) {
   if (!selectedSlot || selectedSlot.tower) return;
   const cfg = TOWERS[typeKey]; if (gold < cfg.cost) return;
-  gold -= cfg.cost; selectedSlot.tower = { type: typeKey, level: 1, cdTimer: 0, totalSpent: cfg.cost };
+  gold -= cfg.cost;
+  const mesh = createTowerMesh(typeKey, 1); mesh.position.set(selectedSlot.x, 0.14, selectedSlot.z); mapGroup.add(mesh);
+  selectedSlot.tower = { type: typeKey, level: 1, mesh: mesh, cdTimer: 0, totalSpent: cfg.cost };
   playTowerSfx(typeKey); popup.style.display = "none"; updateHud();
 };
 window.upgradeTower = function() {
@@ -264,115 +351,64 @@ window.upgradeTower = function() {
   const cfg = TOWERS[tw.type], upgCost = Math.round(cfg.cost * (tw.level === 1 ? 0.85 : 1.25));
   if (gold < upgCost) return;
   gold -= upgCost; tw.level++; tw.totalSpent += upgCost;
+  mapGroup.remove(tw.mesh); tw.mesh = createTowerMesh(tw.type, tw.level); tw.mesh.position.set(selectedSlot.x, 0.14, selectedSlot.z); mapGroup.add(tw.mesh);
   playTowerSfx(tw.type); popup.style.display = "none"; updateHud();
 };
 window.sellTower = function() {
   if (!selectedSlot || !selectedSlot.tower) return;
-  gold += Math.round(selectedSlot.tower.totalSpent * 0.65); selectedSlot.tower = null;
+  gold += Math.round(selectedSlot.tower.totalSpent * 0.65); mapGroup.remove(selectedSlot.tower.mesh); selectedSlot.tower = null;
   popup.style.display = "none"; updateHud();
 };
+const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
 canvas.addEventListener("pointerdown", function(e) {
   if (!gameRunning) return;
-  const rect = canvas.getBoundingClientRect(), cx = e.clientX - rect.left, cy = e.clientY - rect.top;
-  let hit = null, best = 34;
-  slots.forEach(function(s) { const p = project(s.nx, s.ny), d = Math.hypot(cx - p.x, cy - p.y); if (d < best) { best = d; hit = s; } });
-  if (hit) openSlotMenu(hit); else popup.style.display = "none";
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  let hitSlot = null, bestDist = 1.35;
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), pt = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(plane, pt)) {
+    slots.forEach(function(s) { const d = Math.hypot(pt.x - s.x, pt.z - s.z); if (d < bestDist) { bestDist = d; hitSlot = s; } });
+  }
+  if (hitSlot) openSlotMenu(hitSlot); else popup.style.display = "none";
 });
 const btnEagle = document.getElementById("btn-eagle");
 btnEagle.onclick = function() {
   if (!gameRunning || eagleCd > 0) return;
   eagleCd = 10; playEagleSfx();
-  let target = { nx: waypoints[4].nx, ny: waypoints[4].ny };
-  if (enemies.length > 0) target = { nx: enemies[0].nx, ny: enemies[0].ny };
-  effects.push({ type: "eagle", tx: target.nx, ty: target.ny, t: 0, exploded: false });
+  let targetPos = waypoints[4].clone();
+  if (enemies.length > 0) targetPos = enemies[0].mesh.position.clone();
+  const eagle = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+  body.rotation.x = Math.PI / 2;
+  const wings = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.08, 0.7), new THREE.MeshStandardMaterial({ color: 0xb45309 }));
+  eagle.add(body, wings); eagle.position.set(targetPos.x, 6.5, -13); mapGroup.add(eagle);
+  const bomb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+  bomb.position.set(targetPos.x, 6.0, targetPos.z); mapGroup.add(bomb);
+  effects.push({ type: "eagle", eagle: eagle, bomb: bomb, targetPos: targetPos, t: 0, exploded: false });
 };
-function spawnExplosion(nx, ny) {
-  effects.push({ type: "blast", nx: nx, ny: ny, t: 0 });
-  const pCenter = project(nx, ny), dmg = 150 + wave * 30;
+function spawnExplosion(pos) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 2.7, 24), new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(pos.x, 0.15, pos.z); mapGroup.add(ring);
+  effects.push({ type: "blast", mesh: ring, t: 0 });
+  const dmg = 150 + wave * 30;
   for (let i = enemies.length - 1; i >= 0; i--) {
-    const en = enemies[i], pEn = project(en.nx, en.ny);
-    if (Math.hypot(pEn.x - pCenter.x, pEn.y - pCenter.y) <= 68) damageEnemy(en, dmg);
+    if (enemies[i].mesh.position.distanceTo(pos) <= 2.9) damageEnemy(enemies[i], dmg);
   }
 }
 function damageEnemy(en, dmg) {
   en.hp -= dmg;
+  en.mesh.userData.hpFill.scale.x = Math.max(0.001, Math.max(0, en.hp / en.maxHp));
   if (en.hp <= 0 && !en.dead) {
     en.dead = true; gold += en.reward; updateHud();
-    deadBodies.push({ nx: en.nx, ny: en.ny, tier: en.tier, timer: 2.0 });
+    deadBodies.push({ mesh: en.mesh, timer: 2.0 });
     const idx = enemies.indexOf(en); if (idx !== -1) enemies.splice(idx, 1);
   }
 }
-function drawScene() {
-  const cfg = MAPS[currentMapIdx];
-  ctx.fillStyle = cfg.edge; ctx.fillRect(0, 0, W, H);
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, cfg.edge); grad.addColorStop(0.15, cfg.ground); grad.addColorStop(0.88, cfg.ground); grad.addColorStop(1, cfg.edge);
-  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-  decorRocks.forEach(function(r) {
-    const p = project(r.nx, r.ny); ctx.fillStyle = "rgba(15, 20, 28, 0.65)";
-    ctx.beginPath(); ctx.moveTo(p.x - r.size, p.y + r.size * 0.6); ctx.lineTo(p.x, p.y - r.size); ctx.lineTo(p.x + r.size, p.y + r.size * 0.6); ctx.closePath(); ctx.fill();
-  });
-  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = 34;
-  ctx.beginPath();
-  waypoints.forEach(function(wp, i) { const p = project(wp.nx, wp.ny); if (i === 0) ctx.moveTo(p.x, p.y + 4); else ctx.lineTo(p.x, p.y + 4); });
-  ctx.stroke(); ctx.strokeStyle = cfg.road; ctx.lineWidth = 28; ctx.stroke();
-  const fortPos = project(waypoints[waypoints.length - 1].nx, waypoints[waypoints.length - 1].ny);
-  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.beginPath(); ctx.ellipse(fortPos.x, fortPos.y + 8, 34, 16, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#cbd5e1"; ctx.fillRect(fortPos.x - 24, fortPos.y - 34, 48, 38);
-  ctx.fillStyle = "#94a3b8"; ctx.fillRect(fortPos.x - 28, fortPos.y - 40, 12, 10); ctx.fillRect(fortPos.x - 6, fortPos.y - 40, 12, 10); ctx.fillRect(fortPos.x + 16, fortPos.y - 40, 12, 10);
-  ctx.fillStyle = "#f59e0b"; ctx.beginPath(); ctx.arc(fortPos.x, fortPos.y - 16, 6, 0, Math.PI * 2); ctx.fill();
-  slots.forEach(function(s) {
-    const p = project(s.nx, s.ny), sc = p.scale;
-    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(p.x, p.y + 3, 21 * sc, 11 * sc, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = s === selectedSlot ? "#d97706" : "#475569"; ctx.beginPath(); ctx.ellipse(p.x, p.y, 19 * sc, 10 * sc, 0, 0, Math.PI * 2); ctx.fill();
-    if (s.tower) {
-      const tw = s.tower, tCfg = TOWERS[tw.type], h = (26 + tw.level * 7) * sc, w = (15 + tw.level * 1.5) * sc;
-      ctx.fillStyle = tCfg.color; ctx.fillRect(p.x - w, p.y - h, w, h);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.35)"; ctx.fillRect(p.x, p.y - h, w, h);
-      ctx.fillStyle = "#1e293b"; ctx.fillRect(p.x - w - 3, p.y - h - 6, (w + 3) * 2, 7);
-      ctx.fillStyle = tCfg.top; ctx.beginPath(); ctx.arc(p.x, p.y - h - 10, (6 + tw.level) * sc, 0, Math.PI * 2); ctx.fill();
-      if (tw.level >= 2) { ctx.fillStyle = "#fbbf24"; ctx.fillRect(p.x - w, p.y - h * 0.55, w * 2, 3); }
-      if (tw.level === 3) { ctx.fillStyle = "#fbbf24"; ctx.fillRect(p.x - w, p.y - h * 0.82, w * 2, 3); }
-    }
-  });
-  deadBodies.forEach(function(b) {
-    const p = project(b.nx, b.ny); ctx.globalAlpha = Math.min(1, b.timer); ctx.fillStyle = "#334155";
-    ctx.beginPath(); ctx.ellipse(p.x, p.y, 13, 6, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
-  });
-  const sortedEnemies = enemies.slice().sort(function(a, b) { return a.ny - b.ny; });
-  sortedEnemies.forEach(function(en) {
-    const p = project(en.nx, en.ny), sizes = new Array(11, 13, 18, 22), bodies = ["#4d5e3c", "#451a1a", "#52525b", "#18181b"], heads = ["#657850", "#7f1d1d", "#71717a", "#d97706"], r = sizes[en.tier] * p.scale;
-    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(p.x, p.y + 3, r * 0.9, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = en.slowTimer > 0 ? "#38bdf8" : bodies[en.tier]; ctx.beginPath(); ctx.ellipse(p.x, p.y - r * 0.75, r * 0.72, r * 0.95, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = heads[en.tier]; ctx.beginPath(); ctx.arc(p.x, p.y - r * 1.75, r * 0.46, 0, Math.PI * 2); ctx.fill();
-    if (en.tier === 3) {
-      ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 2.5; ctx.beginPath();
-      ctx.moveTo(p.x - 6, p.y - r * 2.0); ctx.lineTo(p.x - 10, p.y - r * 2.6); ctx.moveTo(p.x + 6, p.y - r * 2.0); ctx.lineTo(p.x + 10, p.y - r * 2.6); ctx.stroke();
-    }
-    const bw = 24 * p.scale, ratio = Math.max(0, en.hp / en.maxHp);
-    ctx.fillStyle = "#0f172a"; ctx.fillRect(p.x - bw / 2, p.y - r * 2.5 - 6, bw, 4);
-    ctx.fillStyle = "#ef4444"; ctx.fillRect(p.x - bw / 2, p.y - r * 2.5 - 6, bw * ratio, 4);
-  });
-  projectiles.forEach(function(pr) { ctx.fillStyle = pr.color; ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2); ctx.fill(); });
-  effects.forEach(function(ef) {
-    if (ef.type === "eagle") {
-      const targetP = project(ef.tx, ef.ty), eagleY = ef.t * (H + 120) - 60;
-      ctx.fillStyle = "#92400e"; ctx.beginPath();
-      ctx.moveTo(targetP.x, eagleY + 14); ctx.lineTo(targetP.x - 42, eagleY - 8); ctx.lineTo(targetP.x - 10, eagleY - 2); ctx.lineTo(targetP.x, eagleY - 14); ctx.lineTo(targetP.x + 10, eagleY - 2); ctx.lineTo(targetP.x + 42, eagleY - 8); ctx.closePath(); ctx.fill();
-      if (!ef.exploded) {
-        const bombY = targetP.y - Math.max(0, (0.55 - ef.t) * 260);
-        ctx.fillStyle = "#f97316"; ctx.beginPath(); ctx.arc(targetP.x, bombY, 7, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (ef.type === "blast") {
-      const p = project(ef.nx, ef.ny), rad = 18 + ef.t * 110;
-      ctx.strokeStyle = "rgba(251, 191, 36, " + Math.max(0, 1 - ef.t * 2) + ")"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "rgba(249, 115, 22, " + Math.max(0, 0.45 - ef.t * 0.9) + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, rad * 0.85, 0, Math.PI * 2); ctx.fill();
-    }
-  });
-}
 let lastTime = performance.now();
-function loop(now) {
-  requestAnimationFrame(loop);
+function animate(now) {
+  requestAnimationFrame(animate);
   const rawDt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
   if (gameRunning) {
     const dt = rawDt * gameSpeed;
@@ -381,8 +417,9 @@ function loop(now) {
     if (spawnQueue.length > 0) {
       spawnTimer -= dt;
       if (spawnTimer <= 0) {
-        const data = spawnQueue.shift();
-        enemies.push({ tier: data.tier, hp: data.hp, maxHp: data.maxHp, speed: data.speed, reward: data.reward, nx: waypoints[0].nx, ny: waypoints[0].ny, wpIdx: 1, slowTimer: 0, dead: false });
+        const data = spawnQueue.shift(), mesh = createEnemyMesh(data.tier);
+        mesh.position.copy(waypoints[0]); mapGroup.add(mesh);
+        enemies.push({ tier: data.tier, hp: data.hp, maxHp: data.maxHp, speed: data.speed, reward: data.reward, mesh: mesh, wpIdx: 1, slowTimer: 0, dead: false });
         spawnTimer = 0.95;
       }
     } else if (enemies.length === 0) {
@@ -391,54 +428,76 @@ function loop(now) {
     }
     for (let i = enemies.length - 1; i >= 0; i--) {
       const en = enemies[i]; if (en.slowTimer > 0) en.slowTimer -= dt;
-      const spd = en.speed * (en.slowTimer > 0 ? 0.5 : 1.0), wp = waypoints[en.wpIdx], dx = wp.nx - en.nx, dy = wp.ny - en.ny, dist = Math.hypot(dx, dy);
+      const spd = en.speed * (en.slowTimer > 0 ? 0.48 : 1.0), target = waypoints[en.wpIdx];
+      const dir = new THREE.Vector3().subVectors(target, en.mesh.position), dist = dir.length();
       if (dist < spd * dt) {
-        en.nx = wp.nx; en.ny = wp.ny; en.wpIdx++;
+        en.mesh.position.copy(target); en.wpIdx++;
         if (en.wpIdx >= waypoints.length) {
-          enemies.splice(i, 1); baseHp = Math.max(0, baseHp - (en.tier === 3 ? 5 : 1)); updateHud();
+          mapGroup.remove(en.mesh); enemies.splice(i, 1);
+          baseHp = Math.max(0, baseHp - (en.tier === 3 ? 5 : 1)); updateHud();
           if (baseHp <= 0) { gameRunning = false; showEndModal(false); }
         }
-      } else { en.nx += (dx / dist) * spd * dt; en.ny += (dy / dist) * spd * dt; }
+      } else { dir.normalize(); en.mesh.position.addScaledVector(dir, spd * dt); }
     }
     slots.forEach(function(s) {
       if (!s.tower) return;
-      const tw = s.tower, cfg = TOWERS[tw.type], pSlot = project(s.nx, s.ny), range = cfg.range + (tw.level - 1) * 18, mult = 1 + (tw.level - 1) * 0.45;
+      const tw = s.tower, cfg = TOWERS[tw.type], mult = 1 + (tw.level - 1) * 0.45, range = cfg.range + (tw.level - 1) * 0.45;
       tw.cdTimer -= dt;
       let target = null, bestProg = -1;
       enemies.forEach(function(en) {
-        const pEn = project(en.nx, en.ny), d = Math.hypot(pEn.x - pSlot.x, pEn.y - pSlot.y);
+        const d = Math.hypot(en.mesh.position.x - s.x, en.mesh.position.z - s.z);
         if (d <= range && en.wpIdx > bestProg) { bestProg = en.wpIdx; target = en; }
       });
-      if (target && tw.cdTimer <= 0) {
-        tw.cdTimer = cfg.cd / (1 + (tw.level - 1) * 0.15); playTowerSfx(tw.type);
-        projectiles.push({ x: pSlot.x, y: pSlot.y - 26, target: target, dmg: Math.round(cfg.dmg * mult), splash: cfg.splash, slow: cfg.slow, color: cfg.proj, radius: tw.type === "siege" ? 5.5 : 3.5, speed: 360 });
+      if (target) {
+        tw.mesh.userData.weapon.lookAt(target.mesh.position.x, 1.5, target.mesh.position.z);
+        if (tw.cdTimer <= 0) {
+          tw.cdTimer = cfg.cd / (1 + (tw.level - 1) * 0.15); playTowerSfx(tw.type);
+          const pMesh = new THREE.Mesh(new THREE.SphereGeometry(tw.type === "siege" ? 0.24 : 0.13, 8, 8), new THREE.MeshBasicMaterial({ color: cfg.projColor }));
+          pMesh.position.set(s.x, 2.0, s.z); mapGroup.add(pMesh);
+          projectiles.push({ mesh: pMesh, target: target, dmg: Math.round(cfg.dmg * mult), splash: cfg.splash, slow: cfg.slow, speed: 13.5 });
+        }
       }
     });
     for (let i = projectiles.length - 1; i >= 0; i--) {
-      const pr = projectiles[i]; if (!pr.target || pr.target.dead) { projectiles.splice(i, 1); continue; }
-      const pDest = project(pr.target.nx, pr.target.ny), dx = pDest.x - pr.x, dy = (pDest.y - 10) - pr.y, dist = Math.hypot(dx, dy);
-      if (dist < pr.speed * dt) {
-        if (pr.splash > 0) {
+      const p = projectiles[i];
+      if (!p.target || p.target.dead) { mapGroup.remove(p.mesh); projectiles.splice(i, 1); continue; }
+      const dest = p.target.mesh.position.clone().setY(0.8), dir = new THREE.Vector3().subVectors(dest, p.mesh.position);
+      if (dir.length() < p.speed * dt) {
+        if (p.splash > 0) {
           for (let j = enemies.length - 1; j >= 0; j--) {
-            const en = enemies[j], pEn = project(en.nx, en.ny);
-            if (Math.hypot(pEn.x - pDest.x, pEn.y - pDest.y) <= pr.splash) { if (pr.slow > 0) en.slowTimer = 2.4; damageEnemy(en, pr.dmg); }
+            if (enemies[j].mesh.position.distanceTo(p.target.mesh.position) <= p.splash) {
+              if (p.slow > 0) enemies[j].slowTimer = 2.4;
+              damageEnemy(enemies[j], p.dmg);
+            }
           }
-        } else { if (pr.slow > 0) pr.target.slowTimer = 2.4; damageEnemy(pr.target, pr.dmg); }
-        projectiles.splice(i, 1);
-      } else { pr.x += (dx / dist) * pr.speed * dt; pr.y += (dy / dist) * pr.speed * dt; }
+        } else { if (p.slow > 0) p.target.slowTimer = 2.4; damageEnemy(p.target, p.dmg); }
+        mapGroup.remove(p.mesh); projectiles.splice(i, 1);
+      } else { dir.normalize(); p.mesh.position.addScaledVector(dir, p.speed * dt); }
     }
-    for (let i = deadBodies.length - 1; i >= 0; i--) { deadBodies[i].timer -= dt; if (deadBodies[i].timer <= 0) deadBodies.splice(i, 1); }
+    for (let i = deadBodies.length - 1; i >= 0; i--) {
+      const b = deadBodies[i]; b.timer -= dt;
+      b.mesh.rotation.x = Math.min(Math.PI / 2, b.mesh.rotation.x + dt * 5);
+      b.mesh.position.y = Math.max(0.15, b.mesh.position.y - dt * 0.4);
+      if (b.timer <= 0) { mapGroup.remove(b.mesh); deadBodies.splice(i, 1); }
+    }
     for (let i = effects.length - 1; i >= 0; i--) {
       const ef = effects[i]; ef.t += rawDt;
       if (ef.type === "eagle") {
-        if (!ef.exploded && ef.t >= 0.55) { ef.exploded = true; spawnExplosion(ef.tx, ef.ty); }
-        if (ef.t > 1.2) effects.splice(i, 1);
-      } else if (ef.type === "blast") { if (ef.t > 0.5) effects.splice(i, 1); }
+        ef.eagle.position.z += rawDt * 24;
+        if (!ef.exploded) {
+          ef.bomb.position.y = Math.max(0.2, 6.0 - ef.t * 11);
+          if (ef.bomb.position.y <= 0.25) { ef.exploded = true; mapGroup.remove(ef.bomb); spawnExplosion(ef.targetPos); }
+        }
+        if (ef.t > 1.3) { mapGroup.remove(ef.eagle); effects.splice(i, 1); }
+      } else if (ef.type === "blast") {
+        ef.mesh.scale.setScalar(1 + ef.t * 1.6); ef.mesh.material.opacity = Math.max(0, 0.9 - ef.t * 1.8);
+        if (ef.t > 0.5) { mapGroup.remove(ef.mesh); effects.splice(i, 1); }
+      }
     }
   }
-  drawScene();
+  renderer.render(scene, camera);
 }
-requestAnimationFrame(loop);
+requestAnimationFrame(animate);
 function updateHud() { document.getElementById("ui-gold").textContent = gold; document.getElementById("ui-wave").textContent = wave + "/10"; document.getElementById("ui-hp").textContent = baseHp; }
 document.querySelectorAll(".diff-btn").forEach(function(btn) {
   btn.onclick = function() { document.querySelectorAll(".diff-btn").forEach(function(b) { b.classList.remove("active"); }); btn.classList.add("active"); difficulty = btn.dataset.diff; };
