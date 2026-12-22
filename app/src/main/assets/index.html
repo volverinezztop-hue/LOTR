@@ -190,6 +190,22 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 130);
 camera.position.set(0, 23, 16.5);
 camera.lookAt(0, 0, 1.2);
+camera.position.set(0, 16.5, 19.5);
+camera.lookAt(0, 0.5, 0.5);
+function makeTex(c1, c2, step) {
+  const cv = document.createElement("canvas");
+  cv.width = 256; cv.height = 256;
+  const cx = cv.getContext("2d");
+  cx.fillStyle = c1; cx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 600; i++) {
+    cx.fillStyle = i % 2 === 0 ? c2 : "rgba(0,0,0,0.22)";
+    cx.fillRect((i * 37) % 256, (i * 53) % 256, step, step);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 14);
+  return tex;
+}
 const ambLight = new THREE.AmbientLight(0x94a3b8, 1.15);
 scene.add(ambLight);
 const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
@@ -214,7 +230,7 @@ function buildMap(idx) {
   const cfg = MAPS[idx];
   scene.background = new THREE.Color(cfg.fog);
   scene.fog = new THREE.FogExp2(cfg.fog, 0.015);
-  const terrain = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshStandardMaterial({ color: cfg.ground, roughness: 0.88 }));
+  const terrain = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), new THREE.MeshStandardMaterial({ color: cfg.ground, roughness: 0.88, map: makeTex("#4b5563", "#262d36", 6) }));
   terrain.rotation.x = -Math.PI / 2; terrain.receiveShadow = true; mapGroup.add(terrain);
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x262d38, roughness: 0.92 });
   const pineMat = new THREE.MeshStandardMaterial({ color: 0x1e3528, roughness: 0.9 });
