@@ -190,9 +190,9 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 130);
 camera.position.set(0, 23, 16.5);
 camera.lookAt(0, 0, 1.2);
-const ambLight = new THREE.AmbientLight(0x94a3b8, 0.82);
+const ambLight = new THREE.AmbientLight(0x94a3b8, 1.15);
 scene.add(ambLight);
-const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
 dirLight.position.set(10, 22, 12);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.set(1024, 1024);
@@ -208,83 +208,6 @@ scene.add(mapGroup);
 let waypoints = [], slots = [], enemies = [], projectiles = [], deadBodies = [], effects = [], spawnQueue = [], spawnTimer = 0, selectedSlot = null;
 const mapSelect = document.getElementById("map-select");
 MAPS.forEach(function(m, i) { const opt = document.createElement("option"); opt.value = i; opt.textContent = m.name; mapSelect.appendChild(opt); });
-function buildMap(idx) {
-  while (mapGroup.children.length) mapGroup.remove(mapGroup.children[0]);
-  slots = []; enemies = []; projectiles = []; deadBodies = []; effects = [];
-  const cfg = MAPS[idx];
-  scene.background = new THREE.Color(cfg.fog);
-  scene.fog = new THREE.FogExp2(cfg.fog, 0.02);
-  const terrain = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: cfg.ground, roughness: 0.92 }));
-  terrain.rotation.x = -Math.PI / 2; terrain.receiveShadow = true; mapGroup.add(terrain);
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x1e242b, roughness: 0.95 });
-  const rockGeo = new THREE.ConeGeometry(2.2, 4.5, 6);
-  for (let i = 0; i < 44; i++) {
-    const angle = (i / 44) * Math.PI * 2, dist = 13 + (i % 5) * 4.5;
-    const x = Math.cos(angle) * dist, z = Math.sin(angle) * dist * 1.25;
-    if (Math.abs(x) < 7.2 && Math.abs(z) < 13.0) continue;
-    const r = new THREE.Mesh(rockGeo, rockMat);
-    r.position.set(x, 1.8, z); r.scale.set(0.8 + (i % 3) * 0.4, 0.7 + (i % 4) * 0.4, 0.8 + (i % 2) * 0.4); r.rotation.y = i;
-    mapGroup.add(r);
-  }
-  const shift = ((idx % 3) - 1) * 0.8;
-  waypoints = [
-    new THREE.Vector3(-2.5 + shift, 0, -12.0), new THREE.Vector3(-2.5 + shift, 0, -7.8),
-    new THREE.Vector3(3.1, 0, -7.8), new THREE.Vector3(3.1, 0, -3.2),
-    new THREE.Vector3(-3.2, 0, -3.2), new THREE.Vector3(-3.2, 0, 1.8),
-    new THREE.Vector3(2.9, 0, 1.8), new THREE.Vector3(2.9, 0, 6.6),
-    new THREE.Vector3(-0.5, 0, 6.6), new THREE.Vector3(-0.5, 0, 11.6)
-  ];
-  const pathMat = new THREE.MeshStandardMaterial({ color: cfg.path, roughness: 0.88 });
-  for (let i = 0; i < waypoints.length - 1; i++) {
-    const a = waypoints[i], b = waypoints[i + 1], len = a.distanceTo(b) + 1.4;
-    const seg = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, len), pathMat);
-    seg.position.set((a.x + b.x) / 2, 0.04, (a.z + b.z) / 2); seg.lookAt(b.x, 0.04, b.z); seg.receiveShadow = true;
-    mapGroup.add(seg);
-  }
-  const fort = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.65, 2.5, 8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 }));
-  fort.position.set(-0.5, 1.25, 12.0); fort.castShadow = true; mapGroup.add(fort);
-  const slotCoords = new Array(
-    new Array(-0.3, -9.8), new Array(-4.4, -5.5), new Array(0.4, -5.5), new Array(5.0, -5.5),
-    new Array(-0.5, -0.8), new Array(4.9, -0.8), new Array(-5.1, -0.8), new Array(-0.4, 4.2),
-    new Array(-4.8, 4.2), new Array(4.8, 4.2), new Array(-2.7, 9.0), new Array(1.9, 9.0)
-  );
-  const padGeo = new THREE.CylinderGeometry(0.78, 0.88, 0.14, 16);
-  slotCoords.forEach(function(pair) {
-    const mesh = new THREE.Mesh(padGeo, new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 }));
-    mesh.position.set(pair[0], 0.07, pair[1]); mesh.receiveShadow = true; mapGroup.add(mesh);
-    slots.push({ x: pair[0], z: pair[1], mesh: mesh, tower: null });
-  });
-}
-function createTowerMesh(typeKey, level) {
-  const cfg = TOWERS[typeKey], g = new THREE.Group(), h = 1.65 + level * 0.38;
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.7, h, 8), new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.55 }));
-  base.position.y = h / 2; base.castShadow = true; g.add(base);
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.58, 0.34, 8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 }));
-  crown.position.y = h + 0.14; g.add(crown);
-  const weapon = new THREE.Mesh(
-    typeKey === "frost" ? new THREE.OctahedronGeometry(0.38) : new THREE.BoxGeometry(0.3, 0.26, 0.9),
-    new THREE.MeshStandardMaterial({ color: cfg.projColor, emissive: cfg.projColor, emissiveIntensity: 0.35 })
-  );
-  weapon.position.y = h + 0.45; g.add(weapon); g.userData.weapon = weapon;
-  if (level >= 2) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.06, 8, 16), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.6, roughness: 0.3 }));
-    ring.rotation.x = Math.PI / 2; ring.position.y = h * 0.65; g.add(ring);
-  }
-  return g;
-}
-function createEnemyMesh(tier) {
-  const g = new THREE.Group();
-  const scales = new Array(0.85, 1.0, 1.38, 1.65);
-  const bodies = new Array(0x4d5e3c, 0x3f2322, 0x52525b, 0x18181b);
-  const heads = new Array(0x657850, 0x5c3432, 0x71717a, 0xd97706);
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.72, 10), new THREE.MeshStandardMaterial({ color: bodies[tier], roughness: 0.7 }));
-  torso.position.y = 0.56; torso.castShadow = true; g.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), new THREE.MeshStandardMaterial({ color: heads[tier], roughness: 0.6 }));
-  head.position.y = 1.05; g.add(head);
-  if (tier === 3) {
-    const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.35, 6), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
-ambLight.intensity = 1.15;
-dirLight.intensity = 1.35;
 function buildMap(idx) {
   while (mapGroup.children.length) mapGroup.remove(mapGroup.children[0]);
   slots = []; enemies = []; projectiles = []; deadBodies = []; effects = [];
@@ -409,7 +332,7 @@ function createEnemyMesh(tier) {
   const armorCols = new Array(0x2d3328, 0x1f242d, 0x3f3f46, 0x09090b);
   const skinMat = new THREE.MeshStandardMaterial({ color: skinCols[tier], roughness: 0.65 });
   const armorMat = new THREE.MeshStandardMaterial({ color: armorCols[tier], roughness: 0.45, metalness: 0.4 });
-  const legGeo = new THREE.CapsuleGeometry ? new THREE.CylinderGeometry(0.11, 0.09, 0.48, 8) : new THREE.CylinderGeometry(0.11, 0.09, 0.48, 8);
+  const legGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.48, 8);
   const legL = new THREE.Mesh(legGeo, armorMat); legL.position.set(-0.15, 0.24, 0);
   const legR = new THREE.Mesh(legGeo, armorMat); legR.position.set(0.15, 0.24, 0);
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.21, 0.58, 12), armorMat);
