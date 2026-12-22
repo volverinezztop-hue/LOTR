@@ -217,7 +217,7 @@ function startWave(w) {
   const diffMult = difficulty === "easy" ? 0.8 : difficulty === "hard" ? 1.3 : 1.0;
   const waveScale = (1 + (w - 1) * 0.22) * diffMult;
   const baseCount = Math.max(4, Math.round((6 + w * 1.4) * 0.75));
-  const hpTable =, spdTable = [0.095, 0.115, 0.068, 0.055], rewTable =;
+  const hpTable = new Array(65, 130, 310, 1050), spdTable = [0.095, 0.115, 0.068, 0.055], rewTable = new Array(15, 24, 42, 140);
   for (let i = 0; i < baseCount; i++) {
     let tier = 0;
     if (w >= 2 && i % 3 === 1) tier = 1;
@@ -341,7 +341,7 @@ function drawScene() {
   });
   const sortedEnemies = enemies.slice().sort(function(a, b) { return a.ny - b.ny; });
   sortedEnemies.forEach(function(en) {
-    const p = project(en.nx, en.ny), sizes =, bodies = ["#4d5e3c", "#451a1a", "#52525b", "#18181b"], heads = ["#657850", "#7f1d1d", "#71717a", "#d97706"], r = sizes[en.tier] * p.scale;
+    const p = project(en.nx, en.ny), sizes = new Array(11, 13, 18, 22), bodies = ["#4d5e3c", "#451a1a", "#52525b", "#18181b"], heads = ["#657850", "#7f1d1d", "#71717a", "#d97706"], r = sizes[en.tier] * p.scale;
     ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(p.x, p.y + 3, r * 0.9, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = en.slowTimer > 0 ? "#38bdf8" : bodies[en.tier]; ctx.beginPath(); ctx.ellipse(p.x, p.y - r * 0.75, r * 0.72, r * 0.95, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = heads[en.tier]; ctx.beginPath(); ctx.arc(p.x, p.y - r * 1.75, r * 0.46, 0, Math.PI * 2); ctx.fill();
